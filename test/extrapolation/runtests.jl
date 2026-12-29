@@ -1,3 +1,4 @@
+using ColorVectorSpace: Gray
 using DualNumbers
 using Interpolations
 using Test
@@ -132,6 +133,15 @@ using Test
         @test etp(1, 6.0, 2.5) ≈ 15.0
         @test Interpolations.gradient(etp, 1, 6.0, 2.5) ≈ [2.5, 6.0]
     end
+
+    # Grayscale fills must remain colors outside the interpolation domain (#489).
+    gray_fill = Gray{Float32}(0.25)
+    pixels = fill(Gray{Float32}(0.5), 3, 3)
+    etp_gray = extrapolate(interpolate(pixels, BSpline(Linear())), gray_fill)
+    @test etp_gray(1, 1) === pixels[1, 1]
+    @test etp_gray(0, 1) === only(etp_gray([0], [1])) === Gray{Float64}(gray_fill)
+    etp_numeric = extrapolate(interpolate(fill(0.5f0, 3, 3), BSpline(Linear())), gray_fill)
+    @test etp_numeric(0, 1) === 0.25f0
 
     # Issue #288
     etp = extrapolate(interpolate(collect(1:12), NoInterp()) , 0)

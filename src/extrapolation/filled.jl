@@ -30,11 +30,14 @@ extrapolate(itp::AbstractInterpolation{T,N,IT}, fillvalue) where {T,N,IT} = Fill
 
 @inline function (etp::FilledExtrapolation{T,N})(x::Vararg{Number,N}) where {T,N}
     itp = parent(etp)
-    coefs = coefficients(itp)
-    Tret = promote_type(eltype(coefs), typeof.(x)...,T)
     if checkbounds(Bool, itp, x...)
         @inbounds itp(x...)
     else
+        Tret = promote_type(eltype(coefficients(itp)), typeof.(x)..., T)
+        # As with vector queries, scale the value type rather than reducing a gray pixel to a number.
+        if Tret <: Number && !(T <: Number) && !(etp.fillvalue isa Number)
+            Tret = typeof(lispyprod(zero(T), x...))
+        end
         convert(Tret, etp.fillvalue)
     end
 end
